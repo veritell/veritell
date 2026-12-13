@@ -253,7 +253,7 @@ pub struct PageRates {
     pub no_probe_pages: u32,
     nets: Window<IpAddr>,
     clients: Window<[u8; 16]>,
-    /// Pages per client over ten minutes.
+    /// Pages per client over ten minutes, error pages left out.
     clients_long: Window<[u8; 16]>,
 }
 
@@ -278,7 +278,8 @@ impl PageRates {
         }
     }
 
-    /// Pages served to this client in the last ten minutes.
+    /// Pages served to this client in the last ten minutes, error pages
+    /// left out.
     pub fn pages_10m(&self, client: [u8; 16], now: u64) -> u32 {
         self.clients_long.peek(&client, now)
     }
@@ -301,11 +302,17 @@ impl PageRates {
         })
     }
 
-    /// Counts one page served to this client.
-    pub fn record(&self, ip: IpAddr, client: [u8; 16], now: u64) {
+    /// Counts one HTML answer served to this client. Every one counts
+    /// toward the minute rates: a scan is mostly error pages. Only a 200
+    /// counts toward `pages_no_probe`, since the probe goes into no other
+    /// answer: an app fetching icons a site does not have gets HTML "not
+    /// found" pages, and had no probe to run.
+    pub fn record(&self, ip: IpAddr, client: [u8; 16], status: u16, now: u64) {
         self.nets.hit(&crate::conn::ConnLimiter::network(ip), now);
         self.clients.hit(&client, now);
-        self.clients_long.hit(&client, now);
+        if status == 200 {
+            self.clients_long.hit(&client, now);
+        }
     }
 
     /// The detections this client's pages in the last minute earn.
@@ -539,10 +546,10 @@ mod tests {
         let r = PageRates::new(1000, 1000, 3, 100);
         let c = [9u8; 16];
         // One page a minute: under the minute rates, counted over ten.
-        r.record(ip("192.0.2.1"), c, 1_000);
-        r.record(ip("192.0.2.1"), c, 1_060);
+        r.record(ip("192.0.2.1"), c, 200, 1_000);
+        r.record(ip("192.0.2.1"), c, 200, 1_060);
         assert!(r.no_probe(c, 1_060).is_none());
-        r.record(ip("192.0.2.1"), c, 1_120);
+        r.record(ip("192.0.2.1"), c, 200, 1_120);
         assert_eq!(
             r.no_probe(c, 1_120).map(|d| d.id),
             Some("pages_no_probe".to_string())
@@ -606,13 +613,13 @@ mod tests {
         let r = PageRates::new(3, 2, 20, 100);
         let a = [7u8; 16];
         for _ in 0..2 {
-            r.record(ip("192.0.2.1"), a, 100);
+            r.record(ip("192.0.2.1"), a, 200, 100);
         }
         assert!(
             r.detections(ip("192.0.2.1"), a, 100).is_empty(),
             "two pages: at the limit"
         );
-        r.record(ip("192.0.2.1"), a, 100);
+        r.record(ip("192.0.2.1"), a, 200, 100);
         let ids =
             |d: Vec<veritell_core::Detection>| d.into_iter().map(|d| d.id).collect::<Vec<_>>();
         assert_eq!(
@@ -620,7 +627,7 @@ mod tests {
             ["rate_client_high"]
         );
         // Another client on the same network: only the network's count is past.
-        r.record(ip("192.0.2.1"), [8u8; 16], 100);
+        r.record(ip("192.0.2.1"), [8u8; 16], 200, 100);
         assert_eq!(
             ids(r.detections(ip("192.0.2.1"), [8u8; 16], 100)),
             ["rate_net_high"]

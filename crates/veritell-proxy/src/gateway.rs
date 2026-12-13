@@ -2568,7 +2568,7 @@ impl ProxyHttp for Gateway {
                 .is_some_and(|m| m.trim().eq_ignore_ascii_case("text/html"))
         });
         if let (true, Some((ip, client))) = (html, ctx.page_key) {
-            self.page_rates.record(ip, client, now_secs());
+            self.page_rates.record(ip, client, status, now_secs());
         }
         if let (true, Some(key)) = (html, ctx.fp_key) {
             self.fp_surge.record(key, now_secs());

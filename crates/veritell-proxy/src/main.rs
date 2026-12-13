@@ -61,8 +61,9 @@
 //! (responses from the origin with `text/html`) past which a request gets
 //! `rate_net_high` (per network) or `rate_client_high` (per client); the
 //! policy decides what they do. With `--inject-probe on`, a client served
-//! `--no-probe-pages` (20) pages in ten minutes that never sent a probe
-//! report gets `pages_no_probe`. `fp_page_surge`: one fingerprint's pages
+//! `--no-probe-pages` (20) pages in ten minutes (answered 200: an error
+//! page carries no probe) that never sent a probe report gets
+//! `pages_no_probe`. `fp_page_surge`: one fingerprint's pages
 //! in a minute, across every network, at least `--fp-surge-min` (120) and
 //! `--fp-surge-growth` (4) times its average minute over the ten before;
 //! not in the first 11 minutes after the first page.

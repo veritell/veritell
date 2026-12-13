@@ -486,10 +486,71 @@ async fn pages_served_past_the_network_limit_carry_rate_net_high() {
     // here, so count them for the client's address directly.
     let ip: IpAddr = ring.events()[0].ip.parse().unwrap();
     for _ in 0..3 {
-        g.page_rates.record(ip, [0u8; 16], now_secs());
+        g.page_rates.record(ip, [0u8; 16], 200, now_secs());
     }
     send(&g, &get("/"), true).await;
     assert!(has(1), "past the limit: {:?}", ring.events()[1].detections);
+}
+
+/// `request`, with the origin answering `status` and an HTML body: the two
+/// filters a proxied request goes through, in order.
+async fn served_html(g: &Gateway, request: &str, status: u16) {
+    let (mut client, server) = tokio::io::duplex(1 << 20);
+    client.write_all(request.as_bytes()).await.unwrap();
+    let mut session = Session::new_h1(Box::new(Conn {
+        io: server,
+        tls: true,
+    }));
+    assert!(session.read_request().await.unwrap(), "the request is read");
+    let mut ctx = g.new_ctx();
+    g.request_filter(&mut session, &mut ctx).await.unwrap();
+    let mut answer = ResponseHeader::build(status, None).unwrap();
+    answer
+        .insert_header("content-type", "text/html; charset=utf-8")
+        .unwrap();
+    g.response_filter(&mut session, &mut answer, &mut ctx)
+        .await
+        .unwrap();
+}
+
+#[tokio::test]
+async fn error_pages_carry_no_probe_so_they_do_not_count_toward_pages_no_probe() {
+    let (mut g, ring) = gateway(Policy::default_shadow(), Vec::new());
+    g.inject_probe = true;
+    g.page_rates = crate::flood::PageRates::new(1000, 4, 3, 100);
+    let last_has = |id: &str| {
+        ring.events()
+            .last()
+            .unwrap()
+            .detections
+            .iter()
+            .any(|d| d.id == id)
+    };
+
+    // A browser's icon fetcher, on a site whose "not found" page is HTML.
+    for _ in 0..5 {
+        served_html(&g, &get("/apple-touch-icon.png"), 404).await;
+    }
+    send(&g, &get("/apple-touch-icon.png"), true).await;
+    assert!(
+        !last_has("pages_no_probe"),
+        "none of those answers had the probe in it"
+    );
+    assert!(
+        last_has("rate_client_high"),
+        "the page rates still count them: a scan is mostly these"
+    );
+
+    // Pages that did carry it, whatever the client says they are for.
+    let image = get("/").replace(
+        "Connection: close",
+        "Sec-Fetch-Dest: image\r\nConnection: close",
+    );
+    for _ in 0..3 {
+        served_html(&g, &image, 200).await;
+    }
+    send(&g, &get("/"), true).await;
+    assert!(last_has("pages_no_probe"));
 }
 
 #[tokio::test]
