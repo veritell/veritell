@@ -13,7 +13,9 @@ RUN useradd --system --uid 10001 --no-create-home --shell /usr/sbin/nologin veri
 # The roots for --upstream-tls, when the upstream has a public certificate.
 # libcap2-bin for setcap: in the kit's port mode the gateway, a user without
 # root on the host's network, takes port 443 itself.
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates libcap2-bin \
+# upgrade: the base image can be weeks behind Debian's security fixes. Docker
+# caches this step, so build with --no-cache to pick up newer ones.
+RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends ca-certificates libcap2-bin \
     && rm -rf /var/lib/apt/lists/*
 COPY veritell /usr/local/bin/veritell
 RUN setcap cap_net_bind_service=+ep /usr/local/bin/veritell
