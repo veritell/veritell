@@ -6,7 +6,7 @@
 #   scripts/clickhouse_check.sh
 set -u
 cd "$(dirname "$0")/.."
-IMAGE=${CH_IMAGE:-clickhouse/clickhouse-server:25.8}
+IMAGE=${CH_IMAGE:-clickhouse/clickhouse-server:26.8}
 # Not 18123: the kit's own ClickHouse publishes that port.
 HTTP=${CH_HTTP:-18133}; PORT=${PORT:-8447}
 NAME="veritell-ch-check-$$"
@@ -23,7 +23,7 @@ docker run -d --name "$NAME" -p "127.0.0.1:$HTTP:8123" \
   --ulimit nofile=262144:262144 "$IMAGE" >/dev/null || exit 1
 q() { curl -s -u "default:$PASSWORD" "http://127.0.0.1:$HTTP/" --data-binary "$1"; }
 for _ in $(seq 1 60); do [ "$(q 'SELECT 1' 2>/dev/null)" = "1" ] && break; sleep 1; done
-check "E40 server is up"               "$(q 'SELECT version()')" '^25\.8'
+check "E40 server is up"               "$(q 'SELECT version()')" '^26\.8'
 
 # The DDL as the crate defines it.
 python3 - crates/veritell-events/src/clickhouse.rs >"$WORK/ddl.sql" <<'PY'
