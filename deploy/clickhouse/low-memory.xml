@@ -44,6 +44,13 @@
     <!-- With 2 merge threads, the defaults (8 and 20 free slots) would
          stop large merges and every mutation. -->
     <merge_tree>
+        <!-- Store parts the way 25.8 does, so that going back to it keeps
+             what this version wrote: with the newer defaults, 25.8 sets those
+             parts aside as broken. 25.8 itself does not start with these two
+             settings, so going back needs the older file too (the previous
+             kit has both). -->
+        <serialization_info_version>basic</serialization_info_version>
+        <string_serialization_version>single_stream</string_serialization_version>
         <number_of_free_entries_in_pool_to_lower_max_size_of_merge>1</number_of_free_entries_in_pool_to_lower_max_size_of_merge>
         <number_of_free_entries_in_pool_to_execute_mutation>1</number_of_free_entries_in_pool_to_execute_mutation>
         <number_of_free_entries_in_pool_to_execute_optimize_entire_partition>1</number_of_free_entries_in_pool_to_execute_optimize_entire_partition>

@@ -5,7 +5,7 @@
 # Scenarios: nginx caddy apache docker port (default: all). Each installs a
 # web server with a local test CA, puts the gateway in front, checks it, takes
 # it out and uninstalls it. Needs docker, nginx, caddy, apache2, ufw and the
-# images clickhouse/clickhouse-server:25.8, debian:bookworm-slim,
+# images clickhouse/clickhouse-server:26.8, debian:bookworm-slim,
 # nginx:1.27-alpine and curlimages/curl.
 #
 # "Outside" requests come from a container on a Docker bridge network: they

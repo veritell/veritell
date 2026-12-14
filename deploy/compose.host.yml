@@ -118,7 +118,7 @@ services:
       options: { max-size: "50m", max-file: "5" }
 
   clickhouse:
-    image: clickhouse/clickhouse-server:25.8
+    image: clickhouse/clickhouse-server:26.8
     container_name: veritell-clickhouse
     environment:
       CLICKHOUSE_DB: veritell
