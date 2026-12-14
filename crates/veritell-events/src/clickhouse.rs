@@ -109,14 +109,15 @@ pub const COLUMNS: [&str; 26] = [
 
 /// One event as a single-line JSON object for `FORMAT JSONEachRow`, without
 /// a trailing newline. Keys are exactly [`COLUMNS`]. `ts` is the time in
-/// milliseconds as a number (ClickHouse reads that into `DateTime64(3)`),
+/// milliseconds, as a string: ClickHouse 25.8, 26.3 and 26.8 all read that
+/// into `DateTime64(3)`, while 26.8 takes a bare number as seconds.
 /// `enforced` is 0 or 1, `detections` is a string containing JSON.
 pub fn to_row(event: &Event) -> String {
     let mut m = Map::new();
     let mut put = |k: &str, v: Value| {
         m.insert(k.to_string(), v);
     };
-    put("ts", Value::from(event.ts_ms));
+    put("ts", Value::from(event.ts_ms.to_string()));
     put("kind", Value::from(event.kind.as_str()));
     put("ip", Value::from(event.ip.as_str()));
     put("method", Value::from(event.method.as_str()));
