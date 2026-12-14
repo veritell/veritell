@@ -285,7 +285,8 @@ fn row_has_exactly_the_documented_columns() {
     expected.sort_unstable();
     assert_eq!(keys, expected);
 
-    assert_eq!(v["ts"], 1_700_000_000_123u64);
+    // A string: ClickHouse 26.8 and later read a bare number as seconds.
+    assert_eq!(v["ts"], "1700000000123");
     assert_eq!(v["kind"], "request");
     assert_eq!(v["score"], 39);
     assert_eq!(v["class"], "automated");
@@ -473,7 +474,7 @@ fn sink_sends_batches_with_credentials_in_headers() {
     assert_eq!(lines.len(), 3);
     for (i, line) in lines.iter().enumerate() {
         let v: serde_json::Value = serde_json::from_str(line).unwrap();
-        assert_eq!(v["ts"], i as u64);
+        assert_eq!(v["ts"], i.to_string());
     }
     wait_for("sent counter", || sink.stats().sent == 3);
     assert_eq!(
